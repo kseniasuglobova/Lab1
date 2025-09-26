@@ -57,5 +57,5 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 cp bochs $DSTDIR/bin/bochs-dbg 
-rm -rf /tmp/$$
+# rm -rf /tmp/$$
 echo "Done. bochs and bochs-dbg has been built and copied to $DSTDIR/bin"

@@ -1,0 +1,111 @@
+			+-------------------------+
+			|        EC 440           |
+			| PROJECT 0: Getting Real |
+			|     DESIGN DOCUMENT     |
+			+-------------------------+
+				   
+---- AUTHOR ----
+
+>> Fill in your name and email address.
+
+Ksenia Suglobova kseniavs@bu.edu
+
+---- PRELIMINARIES ----
+
+>> If you have any preliminary comments on your submission, notes for the
+>> TAs, or extra credit, please give them here.
+
+>> Please cite any offline or online sources you consulted while
+>> preparing your submission, other than the Pintos documentation, course
+>> text, lecture notes, and course staff.
+
+			     Booting Pintos
+			     ==============
+
+---- QUESTIONS ---- 
+>> Put the screenshots of Pintos running in src/p0.
+>> A1: Is there any particular issue that you would like us to know?
+No.
+			     Debugging
+			     =========
+
+---- QUESTIONS: BIOS ---- 
+>> B1: What is the first instruction that gets executed?
+The instruction that gets executed is 'ljmp $0xf000,$0xe05b', which indicates a jump to somewhere else in the program.
+
+>> B2: At which physical address is this instruction located?
+0xfff0
+
+>> B3: Can you guess why the first instruction is like this?
+The default start address is at 0xffff0, but in order to start executing programs, it needs to jump to the memory where the first program is stored, and so that is what the first instruction does. 
+
+>> B4: What are the next three instructions?
+cmpl   $0x0,%cs:0x70c8
+jne    0xfd414
+xor    %dx,%dx
+
+---- QUESTIONS: BOOTLOADER ---- 
+>> B5: How does the bootloader read disk sectors? In particular, what BIOS interrupt
+is used?
+The bootloader reads disk sectors by repeatedly calling the read_sector loop, which has the 0x13 BIOS interrupt. 
+
+>> B6: How does the bootloader decides whether it successfully finds the Pintos kernel?
+The bootloader finds the Pintos kernel by running check_partition, which looks for the pattern of an unused partition, checks if it's a Pintos kernel partition by 'cmpb $0x20, %es:4(%si)', and checks if it is bootable using' cmpb $0x80, %es:(%si)'. If this is the case, it decides it has successfully found the Pintos kernel and runs load_kernel.
+
+>> B7: What happens when the bootloader could not find the Pintos kernel?
+If the bootloader can't find the Pintos kernel, it runs no_such_drive and no_boot_partition, which calls int $0x18, which prints and error and transfers control back to BIOS.
+
+>> B8: At what point and how exactly does the bootloader transfer control to the Pintos kernel?
+the bootloader transfers control to the kernel when all of the kernel sectors have been loaded by calling 'ljmp *start', which is a pointer to where the kernel can start executing. 
+
+---- QUESTIONS: KERNEL ---- 
+>> B9: At the entry of pintos_init(), what is the value of expression 
+init_page_dir[pd_no(ptov(0))] in hexadecimal format?
+The value in hexadecimal is 0x0. 
+
+>> B10: When palloc_get_page() is called for the first time,
+
+>> B10.1 what does the call stack look like?
+#0  palloc_get_page (flags=(PAL_ASSERT | PAL_ZERO)) at ../../threads/palloc.c:11
+3
+#1  0xc00203aa in paging_init () at ../../threads/init.c:168
+#2  0xc002031b in pintos_init () at ../../threads/init.c:100
+#3  0xc002013d in start () at ../../threads/start.S:180
+
+>> B10.2 what is the return value in hexadecimal format?
+0xc0101000
+
+>> B10.3 what is the value of expression init_page_dir[pd_no(ptov(0))] in hexadecimal format?
+0x0
+
+>> B11: When palloc_get_page() is called for the third time,
+
+>> B11.1 what does the call stack look like?
+#0  palloc_get_page (flags=PAL_ZERO) at ../../threads/palloc.c:113
+#1  0xc0020a81 in thread_create (name=0xc002e895 "idle", priority=0, function=0x
+c0020eb0 <idle>, aux=0xc000efbc) at ../../threads/thread.c:178
+#2  0xc0020976 in thread_start () at ../../threads/thread.c:111
+#3  0xc0020334 in pintos_init () at ../../threads/init.c:119
+#4  0xc002013d in start () at ../../threads/start.S:180
+
+>> B11.2 what is the return value in hexadecimal format?
+0xc0103000
+>> B11.3 what is the value of expression init_page_dir[pd_no(ptov(0))] in hexadecimal format?
+0x102027
+
+			     Kernel Monitor
+			     ==============
+
+---- DATA STRUCTURES ----
+
+>> C1: Copy here the declaration of each new or changed `struct' or
+>> `struct' member, global or static variable, `typedef', or
+>> enumeration.  Identify the purpose of each in 25 words or less.
+char buf[128] is a variable implemented to store the user input until a newline or \r character is entered. int idx is a variable implemented to track the current index within the buffer variable. 
+
+---- ALGORITHMS ----
+>> C2: Explain how you read and write to the console for the kernel monitor.
+I added a function kernel_monitor(void) to the init.c file, with an additional declaration near the top, and called it within pintos_init(), so that it runs it when there are no input arguments with the kernel start commmand. I read characters using input_getc() from "devices/input.h", echoed characters using putchar(), and wrote 'BUOS' using printf.
+
+>> C3: Any additional enhancement you implement?
+No additional changes implemented.

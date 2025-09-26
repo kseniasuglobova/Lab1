@@ -8,6 +8,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "devices/input.h"
+#include "lib/stdio.h"
+#include "lib/string.h"
 #include "devices/kbd.h"
 #include "devices/input.h"
 #include "devices/serial.h"
@@ -70,6 +73,7 @@ static void locate_block_devices (void);
 static void locate_block_device (enum block_type, const char *name);
 #endif
 
+static void kernel_monitor(void);
 int pintos_init (void) NO_RETURN;
 
 /* Pintos main entry point. */
@@ -133,7 +137,7 @@ pintos_init (void)
     /* Run actions specified on kernel command line. */
     run_actions (argv);
   } else {
-    // TODO: no command line passed to kernel. Run interactively 
+    kernel_monitor(); 
   }
 
   /* Finish up. */
@@ -405,7 +409,9 @@ locate_block_devices (void)
 /* Figures out what block device to use for the given ROLE: the
    block device with the given NAME, if NAME is non-null,
    otherwise the first block device in probe order of type
-   ROLE. */
+ */
+
+
 static void
 locate_block_device (enum block_type role, const char *name)
 {
@@ -430,4 +436,42 @@ locate_block_device (enum block_type role, const char *name)
       block_set_role (role, block);
     }
 }
+
 #endif
+
+void kernel_monitor(void) {
+    char buf[128];
+    int idx;
+
+    while (1) {
+        printf("BUOS> ");
+        idx = 0;
+
+        while (1) {
+            int c = input_getc();
+
+            if (c =='\n' || c=='\r') {
+                buf[idx] = '\0';
+                printf("\n");
+                break;
+            }
+
+            if (c >=32 && c <= 126) {   // printable ASCII
+                if (idx < (int)sizeof(buf) - 1) {
+                    buf[idx++] = (char)c;
+                }
+                putchar(c); //echo
+            }
+        }
+
+        if (strcmp(buf, "whoami") == 0) {
+            printf("Ksenia Suglobova\n");
+        } else if (strcmp(buf, "exit") == 0) {
+            printf("Exiting monitor\n");
+            break;
+        } else if (buf[0] != '\0') {
+            printf("Invalid command\n");
+        }
+    }
+}
+
